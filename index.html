@@ -433,4 +433,762 @@
 
     .task-badge {
       display: inline-block;
-      font
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--task-color, #3b82f6);
+    }
+
+    .repeat-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .task-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .task-card.done .task-title {
+      text-decoration: line-through;
+    }
+
+    .task-meta {
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    .btn-remove {
+      background: transparent;
+      color: #f87171;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.28rem 0.5rem;
+      border-radius: 0.4rem;
+    }
+
+    .btn-remove:hover {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>📅 MySchedule</h1>
+        <p>Monthly calendar + day-by-day timeline with automatic repeating tasks</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary btn-icon" id="todayBtn" type="button">Jump to Today</button>
+        <button class="btn btn-secondary btn-icon" id="themeBtn" type="button">☀️ Light Mode</button>
+        <button class="btn btn-secondary btn-icon" id="resetBtn" type="button">Reset Defaults</button>
+      </div>
+    </header>
+
+    <section class="stats-strip">
+      <div class="stat-card">
+        <div class="stat-label">Selected Day Progress</div>
+        <div class="stat-value" id="statDayDone">0 / 0 Done</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Scheduled Hours (Day)</div>
+        <div class="stat-value" id="statDayHours">0 hrs</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed This Month</div>
+        <div class="stat-value" id="statMonthDone">0 Tasks</div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <div class="left-col">
+        <section class="panel">
+          <div class="cal-header">
+            <span class="cal-title" id="calMonthTitle">December 2026</span>
+            <div class="cal-nav">
+              <button class="btn btn-secondary btn-icon" id="prevMonthBtn" type="button">◀</button>
+              <button class="btn btn-secondary btn-icon" id="nextMonthBtn" type="button">▶</button>
+            </div>
+          </div>
+          <div class="cal-weekdays">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Add to Selected Day</h2>
+          <div class="chip-list" id="quickChips"></div>
+
+          <form id="scheduleForm">
+            <div class="field">
+              <label for="activitySelect">Activity</label>
+              <select id="activitySelect"></select>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="hourSelect">Start Time</label>
+                <select id="hourSelect"></select>
+              </div>
+              <div class="field">
+                <label for="durationInput">Duration (hrs)</label>
+                <input id="durationInput" type="number" min="0.5" max="6" step="0.5" value="2" required />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="repeatSelect">Repeat Schedule</label>
+              <select id="repeatSelect">
+                <option value="none">No repeat (selected day only)</option>
+                <option value="daily">Every day</option>
+                <option value="weekly">Every week (same day of week)</option>
+                <option value="weekdays">Weekdays (Mon–Fri)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="notesInput">Quick Note (optional)</label>
+              <input id="notesInput" type="text" placeholder="e.g., Kinematics FRQs, Leg day..." />
+            </div>
+
+            <button class="btn" type="submit" style="width: 100%;">+ Schedule on Selected Date</button>
+          </form>
+
+          <hr class="divider" />
+
+          <h2>Create Custom Activity</h2>
+          <form id="customActivityForm">
+            <div class="row-2">
+              <div class="field">
+                <label for="customName">Name</label>
+                <input id="customName" type="text" placeholder="e.g., Robotics" required />
+              </div>
+              <div class="field">
+                <label for="customDuration">Default Hrs</label>
+                <input id="customDuration" type="number" min="0.5" max="6" step="0.5" value="1" required />
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="customEmoji">Icon</label>
+                <input id="customEmoji" type="text" maxlength="2" value="⭐" />
+              </div>
+              <div class="field">
+                <label for="customColor">Tag Color</label>
+                <input id="customColor" type="color" value="#ec4899" style="height: 36px; padding: 2px;" />
+              </div>
+            </div>
+            <button class="btn btn-secondary" type="submit" style="width: 100%;">Save Custom Activity</button>
+          </form>
+        </section>
+      </div>
+
+      <main class="panel">
+        <div class="day-topbar">
+          <div>
+            <div class="day-title" id="selectedDateHeading">Thursday, December 10, 2026</div>
+            <div class="day-subtitle" id="selectedDateSub">Click any date on the calendar to switch days</div>
+          </div>
+          <div class="day-nav-group">
+            <button class="btn btn-secondary btn-icon" id="prevDayBtn" type="button">◀ Prev Day</button>
+            <button class="btn btn-secondary btn-icon" id="nextDayBtn" type="button">Next Day ▶</button>
+          </div>
+        </div>
+        <div class="timeline" id="timeline"></div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "myschedule_monthly_v3";
+    const HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6 AM to 10 PM
+    const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    const DEFAULT_ACTIVITIES = [
+      { name: "AP Physics", duration: 2, color: "#8b5cf6", emoji: "⚛️" },
+      { name: "SAT", duration: 1, color: "#3b82f6", emoji: "📝" },
+      { name: "Soccer", duration: 1, color: "#10b981", emoji: "⚽" },
+      { name: "2-Mile Run", duration: 1, color: "#f97316", emoji: "🏃" },
+      { name: "Workout at Home", duration: 1, color: "#ef4444", emoji: "💪" },
+      { name: "Taekwondo", duration: 1, color: "#eab308", emoji: "🥋" }
+    ];
+
+    const REPEAT_LABELS = {
+      none: "",
+      daily: "🔁 Daily",
+      weekly: "🔁 Weekly",
+      weekdays: "🔁 Mon–Fri"
+    };
+
+    const today = new Date();
+    let selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    let viewYear = selectedDate.getFullYear();
+    let viewMonth = selectedDate.getMonth();
+
+    let state = loadState();
+
+    function makeId(prefix = "id") {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return `${prefix}_${crypto.randomUUID()}`;
+      }
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    function dateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function createInitialRecurringRules() {
+      const baseStart = dateKey(new Date(today.getFullYear(), today.getMonth(), 1));
+      const presets = [
+        { dayOfWeek: 1, title: "AP Physics", startHour: 16, duration: 2, repeat: "weekly", note: "Practice problems & notes" },
+        { dayOfWeek: 1, title: "2-Mile Run", startHour: 18, duration: 1, repeat: "weekly", note: "Outdoor pace run" },
+        { dayOfWeek: 2, title: "SAT", startHour: 17, duration: 1, repeat: "weekly", note: "Math & Reading drills" },
+        { dayOfWeek: 2, title: "Workout at Home", startHour: 18, duration: 1, repeat: "weekly", note: "Strength & core" },
+        { dayOfWeek: 3, title: "Soccer", startHour: 17, duration: 1, repeat: "weekly", note: "Footwork & scrimmage" },
+        { dayOfWeek: 3, title: "AP Physics", startHour: 19, duration: 2, repeat: "weekly", note: "Lab & concept review" },
+        { dayOfWeek: 4, title: "Taekwondo", startHour: 17, duration: 1, repeat: "weekly", note: "Forms & sparring" },
+        { dayOfWeek: 4, title: "SAT", startHour: 19, duration: 1, repeat: "weekly", note: "Timed section" },
+        { dayOfWeek: 5, title: "2-Mile Run", startHour: 16, duration: 1, repeat: "weekly", note: "Endurance run" },
+        { dayOfWeek: 5, title: "Workout at Home", startHour: 17, duration: 1, repeat: "weekly", note: "Full body" },
+        { dayOfWeek: 6, title: "SAT", startHour: 9, duration: 1, repeat: "weekly", note: "Review weak topics" },
+        { dayOfWeek: 6, title: "AP Physics", startHour: 10, duration: 2, repeat: "weekly", note: "FRQ practice" },
+        { dayOfWeek: 6, title: "Soccer", startHour: 15, duration: 1, repeat: "weekly", note: "Match / drills" },
+        { dayOfWeek: 0, title: "Taekwondo", startHour: 11, duration: 1, repeat: "weekly", note: "Flexibility & kicks" },
+        { dayOfWeek: 0, title: "Workout at Home", startHour: 16, duration: 1, repeat: "weekly", note: "Active recovery" }
+      ];
+
+      return presets.map((p) => {
+        const d = new Date(today.getFullYear(), today.getMonth(), 1);
+        while (d.getDay() !== p.dayOfWeek) {
+          d.setDate(d.getDate() + 1);
+        }
+        return {
+          id: makeId("rule"),
+          title: p.title,
+          startHour: p.startHour,
+          duration: p.duration,
+          repeat: p.repeat,
+          note: p.note,
+          startDate: dateKey(d),
+          dayOfWeek: d.getDay(),
+          exceptions: []
+        };
+      });
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            theme: parsed.theme || "dark",
+            activities: Array.isArray(parsed.activities) && parsed.activities.length
+              ? parsed.activities
+              : structuredClone(DEFAULT_ACTIVITIES),
+            oneTimeByDate: parsed.oneTimeByDate || {},
+            recurringRules: Array.isArray(parsed.recurringRules)
+              ? parsed.recurringRules
+              : createInitialRecurringRules(),
+            completions: parsed.completions || {} // { "YYYY-MM-DD": { [instanceKey]: boolean } }
+          };
+        }
+      } catch (_) {}
+
+      return {
+        theme: "dark",
+        activities: structuredClone(DEFAULT_ACTIVITIES),
+        oneTimeByDate: {},
+        recurringRules: createInitialRecurringRules(),
+        completions: {}
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function ruleMatchesDate(rule, date) {
+      const key = dateKey(date);
+      if (key < rule.startDate) return false;
+      if (Array.isArray(rule.exceptions) && rule.exceptions.includes(key)) return false;
+
+      const dow = date.getDay();
+      if (rule.repeat === "daily") return true;
+      if (rule.repeat === "weekly") return dow === rule.dayOfWeek;
+      if (rule.repeat === "weekdays") return dow >= 1 && dow <= 5;
+      return false;
+    }
+
+    function getTasksForDate(date) {
+      const key = dateKey(date);
+      const dayCompletions = state.completions[key] || {};
+      const oneTimeItems = (state.oneTimeByDate[key] || []).map((t) => ({
+        ...t,
+        source: "oneTime",
+        repeat: "none",
+        done: Boolean(t.done)
+      }));
+
+      const recurringItems = (state.recurringRules || [])
+        .filter((rule) => ruleMatchesDate(rule, date))
+        .map((rule) => ({
+          id: `${rule.id}__${key}`,
+          ruleId: rule.id,
+          source: "recurring",
+          title: rule.title,
+          startHour: rule.startHour,
+          duration: rule.duration,
+          repeat: rule.repeat,
+          note: rule.note || "",
+          done: Boolean(dayCompletions[rule.id])
+        }));
+
+      return [...recurringItems, ...oneTimeItems];
+    }
+
+    function setTaskDone(date, task, isDone) {
+      const key = dateKey(date);
+      if (task.source === "recurring") {
+        if (!state.completions[key]) state.completions[key] = {};
+        state.completions[key][task.ruleId] = isDone;
+      } else {
+        const list = state.oneTimeByDate[key] || [];
+        const match = list.find((item) => item.id === task.id);
+        if (match) match.done = isDone;
+      }
+      saveState();
+    }
+
+    function removeTask(date, task) {
+      const key = dateKey(date);
+      if (task.source === "recurring") {
+        const deleteSeries = window.confirm(
+          "Remove the entire repeating series?\n\nClick OK to remove this recurring task on all dates, or Cancel to remove it only on this day."
+        );
+        if (deleteSeries) {
+          state.recurringRules = state.recurringRules.filter((r) => r.id !== task.ruleId);
+        } else {
+          const rule = state.recurringRules.find((r) => r.id === task.ruleId);
+          if (rule) {
+            rule.exceptions = rule.exceptions || [];
+            if (!rule.exceptions.includes(key)) rule.exceptions.push(key);
+          }
+        }
+      } else {
+        state.oneTimeByDate[key] = (state.oneTimeByDate[key] || []).filter((item) => item.id !== task.id);
+      }
+      saveState();
+    }
+
+    function getActivityMeta(title) {
+      return (
+        state.activities.find((a) => a.name.toLowerCase() === title.toLowerCase()) || {
+          name: title,
+          duration: 1,
+          color: "#3b82f6",
+          emoji: "📌"
+        }
+      );
+    }
+
+    function formatClock(totalHours) {
+      const normalized = ((totalHours % 24) + 24) % 24;
+      const wholeHour = Math.floor(normalized);
+      const mins = Math.round((normalized - wholeHour) * 60);
+      const suffix = wholeHour >= 12 ? "PM" : "AM";
+      const hour12 = wholeHour % 12 === 0 ? 12 : wholeHour % 12;
+      return `${hour12}:${String(mins).padStart(2, "0")} ${suffix}`;
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme || "dark");
+      document.getElementById("themeBtn").textContent =
+        state.theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+    }
+
+    function renderSelectorsAndChips() {
+      const select = document.getElementById("activitySelect");
+      const prev = select.value;
+      select.innerHTML = "";
+      state.activities.forEach((act) => {
+        const opt = document.createElement("option");
+        opt.value = act.name;
+        opt.textContent = `${act.emoji} ${act.name} (${act.duration} hr${act.duration === 1 ? "" : "s"})`;
+        select.appendChild(opt);
+      });
+      if (prev && state.activities.some((a) => a.name === prev)) {
+        select.value = prev;
+      }
+      syncDurationFromActivity();
+
+      const chips = document.getElementById("quickChips");
+      chips.innerHTML = "";
+      state.activities.forEach((act) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${act.color};display:inline-block;"></span>${act.emoji} ${act.name}`;
+        chip.addEventListener("click", () => {
+          select.value = act.name;
+          syncDurationFromActivity();
+        });
+        chips.appendChild(chip);
+      });
+
+      const hourSelect = document.getElementById("hourSelect");
+      if (!hourSelect.options.length) {
+        HOURS.forEach((h) => {
+          const opt = document.createElement("option");
+          opt.value = h;
+          opt.textContent = formatClock(h);
+          if (h === 16) opt.selected = true;
+          hourSelect.appendChild(opt);
+        });
+      }
+    }
+
+    function syncDurationFromActivity() {
+      const name = document.getElementById("activitySelect").value;
+      const meta = getActivityMeta(name);
+      document.getElementById("durationInput").value = meta.duration;
+    }
+
+    function renderCalendar() {
+      document.getElementById("calMonthTitle").textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = "";
+
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      const todayStr = dateKey(today);
+      const selectedStr = dateKey(selectedDate);
+
+      for (let i = 0; i < totalCells; i++) {
+        let cellDate;
+        let isOther = false;
+
+        if (i < firstDay) {
+          cellDate = new Date(viewYear, viewMonth - 1, prevMonthDays - firstDay + i + 1);
+          isOther = true;
+        } else if (i >= firstDay + daysInMonth) {
+          cellDate = new Date(viewYear, viewMonth + 1, i - (firstDay + daysInMonth) + 1);
+          isOther = true;
+        } else {
+          cellDate = new Date(viewYear, viewMonth, i - firstDay + 1);
+        }
+
+        const key = dateKey(cellDate);
+        const tasks = getTasksForDate(cellDate);
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "cal-cell";
+        if (isOther) cell.classList.add("other-month");
+        if (key === todayStr) cell.classList.add("today");
+        if (key === selectedStr) cell.classList.add("selected");
+
+        const num = document.createElement("span");
+        num.textContent = cellDate.getDate();
+
+        const dots = document.createElement("div");
+        dots.className = "cal-dots";
+        tasks.slice(0, 5).forEach((t) => {
+          const meta = getActivityMeta(t.title);
+          const dot = document.createElement("span");
+          dot.className = "cal-dot";
+          dot.style.background = t.done ? "#10b981" : meta.color;
+          dots.appendChild(dot);
+        });
+
+        cell.appendChild(num);
+        cell.appendChild(dots);
+
+        cell.addEventListener("click", () => {
+          selectedDate = cellDate;
+          viewYear = cellDate.getFullYear();
+          viewMonth = cellDate.getMonth();
+          renderAll();
+        });
+
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderStats() {
+      const tasks = getTasksForDate(selectedDate);
+      const done = tasks.filter((t) => t.done).length;
+      const totalHours = tasks.reduce((sum, t) => sum + Number(t.duration || 0), 0);
+
+      document.getElementById("statDayDone").textContent = `${done} / ${tasks.length} Done`;
+      const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+      document.getElementById("statDayHours").textContent = `${totalHours} hr${totalHours === 1 ? "" : "s"}`;
+
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      let monthDone = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dayTasks = getTasksForDate(new Date(viewYear, viewMonth, d));
+        monthDone += dayTasks.filter((t) => t.done).length;
+      }
+      document.getElementById("statMonthDone").textContent = `${monthDone} Task${monthDone === 1 ? "" : "s"}`;
+    }
+
+    function renderTimeline() {
+      const dayName = DAY_NAMES[selectedDate.getDay()];
+      const monthName = MONTH_NAMES[selectedDate.getMonth()];
+      const isToday = dateKey(selectedDate) === dateKey(today);
+      document.getElementById("selectedDateHeading").textContent =
+        `${dayName}, ${monthName} ${selectedDate.getDate()}, ${selectedDate.getFullYear()}`;
+      document.getElementById("selectedDateSub").textContent = isToday
+        ? "Today • Repeating tasks appear automatically on matching days"
+        : "Click any date on the calendar to switch days";
+
+      const tasks = getTasksForDate(selectedDate);
+      const timeline = document.getElementById("timeline");
+      timeline.innerHTML = "";
+
+      HOURS.forEach((hour) => {
+        const row = document.createElement("div");
+        row.className = "hour-row";
+
+        const label = document.createElement("div");
+        label.className = "hour-label";
+        label.textContent = formatClock(hour);
+
+        const slot = document.createElement("div");
+        slot.className = "hour-slot";
+
+        tasks
+          .filter((t) => t.startHour === hour)
+          .forEach((task) => {
+            const meta = getActivityMeta(task.title);
+            const card = document.createElement("div");
+            card.className = `task-card ${task.done ? "done" : ""} ${task.duration >= 2 ? "multi-hour" : ""}`;
+            card.style.setProperty("--task-color", meta.color);
+
+            const left = document.createElement("div");
+            left.className = "task-left";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = task.done;
+            checkbox.addEventListener("change", () => {
+              setTaskDone(selectedDate, task, checkbox.checked);
+              renderCalendar();
+              renderStats();
+              renderTimeline();
+            });
+
+            const info = document.createElement("div");
+            const badges = document.createElement("div");
+            badges.className = "task-badges";
+
+            const badge = document.createElement("span");
+            badge.className = "task-badge";
+            badge.textContent = `${meta.emoji} ${task.duration} hr${task.duration === 1 ? "" : "s"}`;
+            badges.appendChild(badge);
+
+            if (REPEAT_LABELS[task.repeat]) {
+              const repeatPill = document.createElement("span");
+              repeatPill.className = "repeat-pill";
+              repeatPill.textContent = REPEAT_LABELS[task.repeat];
+              badges.appendChild(repeatPill);
+            }
+
+            const title = document.createElement("div");
+            title.className = "task-title";
+            title.textContent = task.title;
+
+            const endHour = task.startHour + Number(task.duration);
+            const metaLine = document.createElement("div");
+            metaLine.className = "task-meta";
+            metaLine.textContent =
+              `${formatClock(task.startHour)} – ${formatClock(endHour)}` +
+              (task.note ? ` • ${task.note}` : "");
+
+            info.appendChild(badges);
+            info.appendChild(title);
+            info.appendChild(metaLine);
+            left.appendChild(checkbox);
+            left.appendChild(info);
+
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "btn-remove";
+            removeBtn.textContent = "Remove";
+            removeBtn.addEventListener("click", () => {
+              removeTask(selectedDate, task);
+              renderAll();
+            });
+
+            card.appendChild(left);
+            card.appendChild(removeBtn);
+            slot.appendChild(card);
+          });
+
+        row.appendChild(label);
+        row.appendChild(slot);
+        timeline.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      applyTheme();
+      renderSelectorsAndChips();
+      renderCalendar();
+      renderStats();
+      renderTimeline();
+    }
+
+    document.getElementById("activitySelect").addEventListener("change", syncDurationFromActivity);
+
+    document.getElementById("scheduleForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("activitySelect").value;
+      const startHour = Number(document.getElementById("hourSelect").value);
+      const duration = Number(document.getElementById("durationInput").value);
+      const repeat = document.getElementById("repeatSelect").value;
+      const note = document.getElementById("notesInput").value.trim();
+
+      if (repeat === "none") {
+        const key = dateKey(selectedDate);
+        if (!state.oneTimeByDate[key]) state.oneTimeByDate[key] = [];
+        state.oneTimeByDate[key].push({
+          id: makeId("task"),
+          title,
+          startHour,
+          duration,
+          note,
+          done: false
+        });
+      } else {
+        state.recurringRules.push({
+          id: makeId("rule"),
+          title,
+          startHour,
+          duration,
+          repeat,
+          note,
+          startDate: dateKey(selectedDate),
+          dayOfWeek: selectedDate.getDay(),
+          exceptions: []
+        });
+      }
+
+      document.getElementById("notesInput").value = "";
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("customActivityForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("customName").value.trim();
+      const duration = Number(document.getElementById("customDuration").value);
+      const emoji = document.getElementById("customEmoji").value.trim() || "⭐";
+      const color = document.getElementById("customColor").value;
+      if (!name) return;
+
+      const existing = state.activities.find((a) => a.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        existing.duration = duration;
+        existing.emoji = emoji;
+        existing.color = color;
+      } else {
+        state.activities.push({ name, duration, emoji, color });
+      }
+
+      document.getElementById("customName").value = "";
+      saveState();
+      renderSelectorsAndChips();
+      document.getElementById("activitySelect").value = existing ? existing.name : name;
+      syncDurationFromActivity();
+    });
+
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderCalendar();
+      renderStats();
+    });
+
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+      renderStats();
+    });
+
+    document.getElementById("prevDayBtn").addEventListener("click", () => {
+      selectedDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - 1);
+      viewYear = selectedDate.getFullYear();
+      viewMonth = selectedDate.getMonth();
+      renderAll();
+    });
+
+    document.getElementById("nextDayBtn").addEventListener("click", () => {
+      selectedDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() + 1);
+      viewYear = selectedDate.getFullYear();
+      viewMonth = selectedDate.getMonth();
+      renderAll();
+    });
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      viewYear = selectedDate.getFullYear();
+      viewMonth = selectedDate.getMonth();
+      renderAll();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = {
+        theme: state.theme,
+        activities: structuredClone(DEFAULT_ACTIVITIES),
+        oneTimeByDate: {},
+        recurringRules: createInitialRecurringRules(),
+        completions: {}
+      };
+      saveState();
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
